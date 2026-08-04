@@ -34,6 +34,15 @@ LLM_MAX_RETRY_ATTEMPTS = 5  # rate-limit retries before giving up
 LLM_RETRY_BACKOFF_CAP_SECONDS = 30  # fallback backoff ceiling when a 429 has no Retry-After header
 LLM_MAX_OUTPUT_TOKENS = 4096
 
+# --- src/tools.py (L2 tool implementations) ---
+# get_peer_comparison's "similar volume" peer band: accounts whose txn_count
+# falls within [this account's txn_count / BAND, * BAND].
+PEER_VOLUME_BAND = 2.0
+# get_prior_alerts caps how many individual prior-alert summaries it lists,
+# so an account with an unusually long alert history can't blow past the
+# 8-12 aggregate-field budget on its own.
+MAX_PRIOR_ALERTS_LISTED = 10
+
 # Rates as published on 2026-08-04. NOT verified against the providers'
 # current pricing pages by whoever wrote this — provider pricing changes
 # without notice; verify before trusting these for real budget decisions.

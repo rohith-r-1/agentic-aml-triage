@@ -181,6 +181,24 @@ against outcome data. Stated as such.
   restrict their population to `is_seed_account == True`. Computing those over
   counterparty-only accounts would compare a seed account's full history against
   other accounts' partial ones, understating their true volume/degree.
+- **Live vs. frozen prior-disposition context (a deliberate tradeoff, not a bug).**
+  `get_prior_alerts` (`src/tools.py`) reads `data/dispositions.json` — L3's own
+  output — to tell L2 how an account's earlier alerts were dispositioned. In
+  production that file is live: L3 writes to it as the batch proceeds, so alert 50's
+  investigation can see real dispositions from alerts 1-49. That's the more
+  realistic behavior — a human analyst reviewing case 50 would know about case 12
+  too. But it makes results **order-dependent**: re-running the same batch of
+  alerts in a different sequence changes what prior-disposition context each alert
+  sees, which is unacceptable for reproducible evaluation. `get_prior_alerts`
+  therefore takes an optional `frozen_dispositions_path` (threaded through
+  `src/l2_context.py`'s `gather_context`, never exposed to the model via
+  `TOOL_SCHEMAS` — it's caller-side plumbing, not something the LLM chooses).
+  `evals/run_eval.py` passes a path to an immutable snapshot (empty for the first
+  alert in the run) so every alert sees identical prior state regardless of its
+  position in the batch; production/live usage leaves it `None` and reads the live
+  file fresh on every call. The two modes are intentionally different — freezing
+  is correct for evaluation, wrong for production, and the parameter exists so
+  neither has to compromise for the other.
 
 ---
 
