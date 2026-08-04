@@ -168,6 +168,20 @@ against outcome data. Stated as such.
 - Not tuned for accuracy on the benchmark. L1's poor precision is the problem being
   addressed, not a defect to tune away.
 
+## Known Limitations
+
+- **Counterparty-only accounts have truncated histories.** `scripts/sample_data.py`
+  samples by seed account: it picks ~2,000-3,000 accounts and captures *their*
+  transactions in full, but a counterparty of a seed account that wasn't itself
+  selected only appears in `data/sample.csv` via the transactions it shares with
+  seed accounts — any other activity of that counterparty is absent. `AccountProfile.is_seed_account` (set in `src/l0_ingest.py` from
+  `data/seed_accounts.json`) marks which is which.
+- Tools and layers that reason about an account's *overall* behavior — `get_peer_comparison`,
+  `get_transaction_pattern`, and any future percentile/baseline computation — must
+  restrict their population to `is_seed_account == True`. Computing those over
+  counterparty-only accounts would compare a seed account's full history against
+  other accounts' partial ones, understating their true volume/degree.
+
 ---
 
 ## Repo layout

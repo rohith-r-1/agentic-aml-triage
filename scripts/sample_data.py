@@ -6,13 +6,19 @@ complete. Reads the source file in chunks so the full ~5M rows are never
 held in memory at once.
 """
 
+import argparse
+import hashlib
+import json
 import random
+import sys
 from collections import Counter
 
 import pandas as pd
 
 INPUT_PATH = "data/raw/HI-Small_Trans.csv"
 OUTPUT_PATH = "data/sample.csv"
+HASH_PATH = "data/sample.sha256"
+SEED_ACCOUNTS_PATH = "data/seed_accounts.json"
 
 CHUNK_SIZE = 300_000
 SAMPLE_SIZE = 50_000
@@ -68,8 +74,13 @@ def select_accounts(degree, dirty_degree, laundering_rate, rng):
     deliberately represented rather than left to chance."""
     eligible = {acct: d for acct, d in degree.items() if d <= MAX_ACCOUNT_DEGREE}
 
-    dirty_accounts = [a for a in eligible if dirty_degree.get(a, 0) > 0]
-    clean_accounts = [a for a in eligible if dirty_degree.get(a, 0) == 0]
+    # degree/eligible are built from Counter insertion order, which traces back
+    # to a per-row `{from_acct, to_acct}` set — Python set iteration order
+    # depends on the per-process hash seed, so it's not reproducible across
+    # runs. Sort here so the seeded shuffle below starts from a canonical,
+    # content-only order instead of that hash-seed-dependent one.
+    dirty_accounts = sorted(a for a in eligible if dirty_degree.get(a, 0) > 0)
+    clean_accounts = sorted(a for a in eligible if dirty_degree.get(a, 0) == 0)
     rng.shuffle(dirty_accounts)
     rng.shuffle(clean_accounts)
 
@@ -119,7 +130,35 @@ def write_sample(path, selected_accounts, header):
     return total_written, dirty_written
 
 
-def main():
+def sha256_of(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def write_hash(path, hash_path):
+    digest = sha256_of(path)
+    with open(hash_path, "w") as f:
+        f.write(f"{digest}  {path}\n")
+    return digest
+
+
+def verify(path, hash_path):
+    with open(hash_path) as f:
+        stored = f.read().split()[0]
+    actual = sha256_of(path)
+    print(f"stored:  {stored}")
+    print(f"actual:  {actual}")
+    if actual == stored:
+        print("MATCH")
+        return True
+    print("MISMATCH")
+    return False
+
+
+def generate():
     rng = random.Random(RANDOM_SEED)
 
     print(f"Pass 1: scanning {INPUT_PATH} for per-account stats...")
@@ -133,6 +172,9 @@ def main():
     selected_accounts = select_accounts(degree, dirty_degree, laundering_rate, rng)
     print(f"Selected {len(selected_accounts):,} accounts")
 
+    with open(SEED_ACCOUNTS_PATH, "w") as f:
+        json.dump(sorted(selected_accounts), f, indent=2)
+
     header = read_original_header(INPUT_PATH)
     print(f"Pass 2: writing matching transactions to {OUTPUT_PATH}...")
     total_written, dirty_written = write_sample(INPUT_PATH, selected_accounts, header)
@@ -142,6 +184,25 @@ def main():
         f"Wrote {total_written:,} transactions, {dirty_written:,} laundering "
         f"({sample_rate:.4%}, source rate {laundering_rate:.4%})"
     )
+
+    digest = write_hash(OUTPUT_PATH, HASH_PATH)
+    print(f"SHA-256: {digest}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--verify",
+        action="store_true",
+        help=f"Verify {OUTPUT_PATH} against the stored hash in {HASH_PATH} and exit",
+    )
+    args = parser.parse_args()
+
+    if args.verify:
+        ok = verify(OUTPUT_PATH, HASH_PATH)
+        sys.exit(0 if ok else 1)
+
+    generate()
 
 
 if __name__ == "__main__":
