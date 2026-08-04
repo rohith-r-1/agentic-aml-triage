@@ -12,65 +12,35 @@ from datetime import datetime
 import numpy as np
 import pandas as pd
 
-# Structuring: outgoing transactions clustered just under a $10,000 reporting
-# threshold, repeated within a short window — the classic smurfing pattern.
-STRUCTURING_MIN_AMOUNT = 9_000
-STRUCTURING_MAX_AMOUNT = 9_999
-STRUCTURING_MIN_COUNT = 3
-STRUCTURING_WINDOW = pd.Timedelta(days=7)
+from src.config import THRESHOLDS
 
-# Rapid passthrough: an account moves most of an incoming amount back out
-# almost immediately — money doesn't rest, it layers through. MIN_AMOUNT
-# excludes trivial incoming amounts (cents), which would otherwise trivially
-# clear an 80% bar against literally any later transaction.
-# MIN_AMOUNT raised from 1,000 to 100,000 as a volume-only tuning pass (see
-# scripts/generate_alerts.py) — at 1,000 this rule alone produced 562 raw
-# matches, the largest single contributor to an alert count far above the
-# 150-300 target. Not a precision fix: still flags every account whose
-# passthrough ratio clears 80%, just at a higher dollar floor.
-PASSTHROUGH_MIN_RATIO = 0.8
-PASSTHROUGH_MIN_AMOUNT = 100_000
-PASSTHROUGH_WINDOW = pd.Timedelta(hours=48)
+# Every rule's tunable constants live in src/config.py's THRESHOLDS dict
+# (nested by rule_name), including the reasoning behind each value — this
+# file just re-binds them to the names used below. Nothing here is
+# hardcoded; this block is the only place that reads config.THRESHOLDS.
+STRUCTURING_MIN_AMOUNT = THRESHOLDS["structuring"]["min_amount"]
+STRUCTURING_MAX_AMOUNT = THRESHOLDS["structuring"]["max_amount"]
+STRUCTURING_MIN_COUNT = THRESHOLDS["structuring"]["min_count"]
+STRUCTURING_WINDOW = THRESHOLDS["structuring"]["window"]
 
-# Round amounts: outgoing transactions in suspiciously "clean" denominations
-# — real payments (invoices, payroll, purchases) rarely land on an exact
-# multiple; repeated round numbers suggest an arbitrarily chosen amount.
-ROUND_AMOUNTS_MULTIPLE = 10_000
-ROUND_AMOUNTS_MIN_COUNT = 3
-ROUND_AMOUNTS_WINDOW = pd.Timedelta(days=30)
+PASSTHROUGH_MIN_RATIO = THRESHOLDS["rapid_passthrough"]["min_ratio"]
+PASSTHROUGH_MIN_AMOUNT = THRESHOLDS["rapid_passthrough"]["min_amount"]
+PASSTHROUGH_WINDOW = THRESHOLDS["rapid_passthrough"]["window"]
 
-# Fan-out: one account spraying money out to many distinct counterparties in
-# a short window — a common precursor to layering (split now, converge or
-# obscure later).
-FANOUT_MIN_COUNTERPARTIES = 10
-FANOUT_WINDOW = pd.Timedelta(days=7)
+ROUND_AMOUNTS_MULTIPLE = THRESHOLDS["round_amounts"]["multiple"]
+ROUND_AMOUNTS_MIN_COUNT = THRESHOLDS["round_amounts"]["min_count"]
+ROUND_AMOUNTS_WINDOW = THRESHOLDS["round_amounts"]["window"]
 
-# Cross-currency layering: repeated currency conversion on either side of an
-# account's transactions (unlike the rules above, this isn't restricted to
-# outgoing — receiving a converted currency is just as much evidence of
-# layering as sending one).
-CROSS_CURRENCY_MIN_COUNT = 3
-CROSS_CURRENCY_WINDOW = pd.Timedelta(hours=72)
+FANOUT_MIN_COUNTERPARTIES = THRESHOLDS["fan_out"]["min_counterparties"]
+FANOUT_WINDOW = THRESHOLDS["fan_out"]["window"]
 
-# Velocity spike: an account suddenly transacting far more than its own
-# recent history — the account is its own baseline, not a peer group.
-# MIN_HISTORY guards against a new account's first burst of activity looking
-# like a spike against an almost-empty baseline.
-# MIN_HISTORY raised from 20 to 80 as a volume-only tuning pass (see
-# scripts/generate_alerts.py). This isn't just a knob turn: data/sample.csv
-# spans only ~13 days total, so with a 90-day VELOCITY_LONG_WINDOW, EVERY
-# transaction's "90-day" baseline is actually truncated to whatever short
-# history exists so far in the dataset — which deflates the baseline and
-# made 1,850 of ~9,800 accounts look like spikes at the original threshold.
-# Requiring more history before evaluating directly targets that mismatch
-# (a thinly-populated baseline is less trustworthy), rather than tightening
-# the 3x multiplier itself, which turned out to be a much blunter lever:
-# it barely moved the count across a wide range of values, then cliffed to
-# zero matches.
-VELOCITY_SHORT_WINDOW = pd.Timedelta(days=7)
-VELOCITY_LONG_WINDOW = pd.Timedelta(days=90)
-VELOCITY_MULTIPLIER = 3
-VELOCITY_MIN_HISTORY = 80
+CROSS_CURRENCY_MIN_COUNT = THRESHOLDS["cross_currency_layering"]["min_count"]
+CROSS_CURRENCY_WINDOW = THRESHOLDS["cross_currency_layering"]["window"]
+
+VELOCITY_SHORT_WINDOW = THRESHOLDS["velocity_spike"]["short_window"]
+VELOCITY_LONG_WINDOW = THRESHOLDS["velocity_spike"]["long_window"]
+VELOCITY_MULTIPLIER = THRESHOLDS["velocity_spike"]["multiplier"]
+VELOCITY_MIN_HISTORY = THRESHOLDS["velocity_spike"]["min_history"]
 
 
 @dataclass

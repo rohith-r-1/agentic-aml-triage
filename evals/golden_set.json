@@ -1,0 +1,613 @@
+{
+  "header": {
+    "total": 60,
+    "laundering_alert_count": 9,
+    "clean_alert_count": 51,
+    "seed": 42,
+    "created_at": "2026-08-04T14:24:21.607388+00:00",
+    "alert_order": [
+      "30571082dc751d94",
+      "3ff6376c2c36a23c",
+      "400b2c762e16b696",
+      "eeae7806864c99f3",
+      "b1839ab58b1728db",
+      "37079aaeeac8363d",
+      "1b56ace304113f99",
+      "74bd99126cb8e38c",
+      "5df2ac0b677b3ac3",
+      "07cf78c67c28036a",
+      "1d2d0e01c3478fbc",
+      "91c288252f125ba5",
+      "a79d2bf160f8b553",
+      "8b16fffafa6d70d1",
+      "b013de8134e19684",
+      "f101d13b9338b916",
+      "c392591904c4832b",
+      "9dda4e3bc7130917",
+      "63743f14a7bea28b",
+      "492d6fd90ecea0be",
+      "2d91070806a22d08",
+      "5a20e179d88b6c53",
+      "0da846c91a52deb5",
+      "2dba4fde24f2f873",
+      "0a5b91ba964b42ad",
+      "351f1729fb44ef58",
+      "3d2c5a77ae774f8a",
+      "b9475c05fda92006",
+      "1a8810a793e2a4b2",
+      "f6183b7464b5adf5",
+      "8b6ef3afb1a4eb73",
+      "6e217e27d9702ed2",
+      "0ff8df586cca3f2d",
+      "e428543cfe177a89",
+      "5d7d52267542ad79",
+      "998e1729292413ef",
+      "ef20ee085bc085a3",
+      "f5384e1c772d3c35",
+      "baaa58eac5261353",
+      "1ebab6130472f3c6",
+      "bab4c96c63283fb7",
+      "4c624867718bfc86",
+      "c087ce8c991d5e48",
+      "ec46f4ea53897a66",
+      "c5f1e07c6eff5bc4",
+      "7fe0567aaa63c65b",
+      "9808f6975fe68ba9",
+      "4151f5eba3dc592c",
+      "d551d656f7cd2322",
+      "0184d6b9b493ce1d",
+      "6f71df425465de9d",
+      "f61e2092236d559a",
+      "1a0c98bfdaf5dbf3",
+      "81897493367b1987",
+      "0f8ceec68e2e664d",
+      "3fd600c232c60ec8",
+      "b33c28fe0a92cdcc",
+      "5934f84643bae905",
+      "ea95ce558ae144ff",
+      "587403c7ffc8d0c4"
+    ]
+  },
+  "labels": [
+    {
+      "alert_id": "30571082dc751d94",
+      "account_id": "8061959D0",
+      "rule_triggered": "rapid_passthrough",
+      "disposition": "close",
+      "difficulty": "easy",
+      "reason": "no unusual activity",
+      "labeled_at": "2026-08-04T15:35:09.335762+00:00"
+    },
+    {
+      "alert_id": "3ff6376c2c36a23c",
+      "account_id": "803864F90",
+      "rule_triggered": "rapid_passthrough",
+      "disposition": "close",
+      "difficulty": "easy",
+      "reason": "no unusual activity",
+      "labeled_at": "2026-08-04T15:36:26.569372+00:00"
+    },
+    {
+      "alert_id": "400b2c762e16b696",
+      "account_id": "1004286F0",
+      "rule_triggered": "fan_out,structuring,velocity_spike",
+      "disposition": "escalate",
+      "difficulty": "easy",
+      "reason": "3 flags raised and high velocity in transactions done in small intervals",
+      "labeled_at": "2026-08-04T17:17:19.336449+00:00"
+    },
+    {
+      "alert_id": "eeae7806864c99f3",
+      "account_id": "80610A060",
+      "rule_triggered": "rapid_passthrough",
+      "disposition": "close",
+      "difficulty": "easy",
+      "reason": "single transaction to another account isn't enough to escalate",
+      "labeled_at": "2026-08-04T17:19:42.709503+00:00"
+    },
+    {
+      "alert_id": "b1839ab58b1728db",
+      "account_id": "806854C10",
+      "rule_triggered": "rapid_passthrough",
+      "disposition": "escalate",
+      "difficulty": "hard",
+      "reason": "over a million dollar transaction done through ACH",
+      "labeled_at": "2026-08-04T17:22:07.183519+00:00"
+    },
+    {
+      "alert_id": "37079aaeeac8363d",
+      "account_id": "804DF4A60",
+      "rule_triggered": "fan_out,velocity_spike",
+      "disposition": "escalate",
+      "difficulty": "easy",
+      "reason": "high velocity spike and not normal intervals between transactions",
+      "labeled_at": "2026-08-04T17:24:04.941932+00:00"
+    },
+    {
+      "alert_id": "1b56ace304113f99",
+      "account_id": "80CA07180",
+      "rule_triggered": "rapid_passthrough",
+      "disposition": "close",
+      "difficulty": "easy",
+      "reason": "single transaction and no clear reason to escalate",
+      "labeled_at": "2026-08-04T17:25:19.280127+00:00"
+    },
+    {
+      "alert_id": "74bd99126cb8e38c",
+      "account_id": "80CEEC410",
+      "rule_triggered": "fan_out,rapid_passthrough",
+      "disposition": "escalate",
+      "difficulty": "ambiguous",
+      "reason": "there are repeating accounts within the transaction at regular intervals, enough to escalate",
+      "labeled_at": "2026-08-04T17:28:17.017640+00:00"
+    },
+    {
+      "alert_id": "5df2ac0b677b3ac3",
+      "account_id": "100428660",
+      "rule_triggered": "fan_out,structuring,velocity_spike",
+      "disposition": "escalate",
+      "difficulty": "easy",
+      "reason": "high velocity spike within a short period and large amounts being moved between accounts",
+      "labeled_at": "2026-08-04T17:30:41.380176+00:00"
+    },
+    {
+      "alert_id": "07cf78c67c28036a",
+      "account_id": "802BB0560",
+      "rule_triggered": "rapid_passthrough",
+      "disposition": "close",
+      "difficulty": "easy",
+      "reason": "single transaction through cheque, not enough to escalate",
+      "labeled_at": "2026-08-04T17:31:33.867505+00:00"
+    },
+    {
+      "alert_id": "1d2d0e01c3478fbc",
+      "account_id": "801EA1CE0",
+      "rule_triggered": "rapid_passthrough",
+      "disposition": "close",
+      "difficulty": "easy",
+      "reason": "one transaction was for converting euro to rupee and another was sending the money",
+      "labeled_at": "2026-08-04T17:35:21.648106+00:00"
+    },
+    {
+      "alert_id": "91c288252f125ba5",
+      "account_id": "800846CF0",
+      "rule_triggered": "velocity_spike",
+      "disposition": "escalate",
+      "difficulty": "easy",
+      "reason": "recieving smaller amounts from a single account and sending a higher amount to a different account",
+      "labeled_at": "2026-08-04T17:38:17.783446+00:00"
+    },
+    {
+      "alert_id": "a79d2bf160f8b553",
+      "account_id": "810823260",
+      "rule_triggered": "rapid_passthrough",
+      "disposition": "close",
+      "difficulty": "easy",
+      "reason": "single transaction, no futher escalation needed",
+      "labeled_at": "2026-08-04T17:39:01.955984+00:00"
+    },
+    {
+      "alert_id": "8b16fffafa6d70d1",
+      "account_id": "800CF5450",
+      "rule_triggered": "cross_currency_layering,fan_out,rapid_passthrough,velocity_spike",
+      "disposition": "escalate",
+      "difficulty": "hard",
+      "reason": "high frequency of transactions",
+      "labeled_at": "2026-08-04T17:46:08.473826+00:00"
+    },
+    {
+      "alert_id": "b013de8134e19684",
+      "account_id": "80C1FC9B0",
+      "rule_triggered": "rapid_passthrough",
+      "disposition": "close",
+      "difficulty": "easy",
+      "reason": "single transaction, no escalation needed",
+      "labeled_at": "2026-08-04T17:46:47.484615+00:00"
+    },
+    {
+      "alert_id": "f101d13b9338b916",
+      "account_id": "808D0BA30",
+      "rule_triggered": "structuring",
+      "disposition": "escalate",
+      "difficulty": "easy",
+      "reason": "same amount to the same account, every single day, suspicious",
+      "labeled_at": "2026-08-04T17:48:17.702396+00:00"
+    },
+    {
+      "alert_id": "c392591904c4832b",
+      "account_id": "80AED8870",
+      "rule_triggered": "structuring",
+      "disposition": "escalate",
+      "difficulty": "easy",
+      "reason": "sending the same amount to the same account",
+      "labeled_at": "2026-08-04T17:49:40.942018+00:00"
+    },
+    {
+      "alert_id": "9dda4e3bc7130917",
+      "account_id": "80082FF20",
+      "rule_triggered": "velocity_spike",
+      "disposition": "escalate",
+      "difficulty": "ambiguous",
+      "reason": "high velocity transactions",
+      "labeled_at": "2026-08-04T17:51:29.458653+00:00"
+    },
+    {
+      "alert_id": "63743f14a7bea28b",
+      "account_id": "80307FC50",
+      "rule_triggered": "velocity_spike",
+      "disposition": "close",
+      "difficulty": "easy",
+      "reason": "seems like a standard buisness",
+      "labeled_at": "2026-08-04T17:53:37.757234+00:00"
+    },
+    {
+      "alert_id": "492d6fd90ecea0be",
+      "account_id": "80EA6C390",
+      "rule_triggered": "rapid_passthrough",
+      "disposition": "close",
+      "difficulty": "easy",
+      "reason": "standard transactions",
+      "labeled_at": "2026-08-04T17:54:41.843780+00:00"
+    },
+    {
+      "alert_id": "2d91070806a22d08",
+      "account_id": "800D1A330",
+      "rule_triggered": "cross_currency_layering,velocity_spike",
+      "disposition": "escalate",
+      "difficulty": "easy",
+      "reason": "high velocity and cros currency transactions",
+      "labeled_at": "2026-08-04T18:14:33.065006+00:00"
+    },
+    {
+      "alert_id": "5a20e179d88b6c53",
+      "account_id": "8007A3FA0",
+      "rule_triggered": "velocity_spike",
+      "disposition": "escalate",
+      "difficulty": "ambiguous",
+      "reason": "high velocity",
+      "labeled_at": "2026-08-04T18:15:56.734034+00:00"
+    },
+    {
+      "alert_id": "0da846c91a52deb5",
+      "account_id": "80611DA40",
+      "rule_triggered": "velocity_spike",
+      "disposition": "escalate",
+      "difficulty": "hard",
+      "reason": "could be regular transactions",
+      "labeled_at": "2026-08-04T18:17:37.687453+00:00"
+    },
+    {
+      "alert_id": "2dba4fde24f2f873",
+      "account_id": "803B48B00",
+      "rule_triggered": "rapid_passthrough",
+      "disposition": "close",
+      "difficulty": "easy",
+      "reason": "single transaction",
+      "labeled_at": "2026-08-04T18:17:59.558199+00:00"
+    },
+    {
+      "alert_id": "0a5b91ba964b42ad",
+      "account_id": "80076A920",
+      "rule_triggered": "rapid_passthrough",
+      "disposition": "escalate",
+      "difficulty": "hard",
+      "reason": "21 million dollars in cash",
+      "labeled_at": "2026-08-04T18:20:26.337291+00:00"
+    },
+    {
+      "alert_id": "351f1729fb44ef58",
+      "account_id": "80A7219E0",
+      "rule_triggered": "velocity_spike",
+      "disposition": "escalate",
+      "difficulty": "ambiguous",
+      "reason": "could be normal transactions",
+      "labeled_at": "2026-08-04T18:21:28.680702+00:00"
+    },
+    {
+      "alert_id": "3d2c5a77ae774f8a",
+      "account_id": "801986330",
+      "rule_triggered": "velocity_spike",
+      "disposition": "escalate",
+      "difficulty": "ambiguous",
+      "reason": "high frequency with large amounts",
+      "labeled_at": "2026-08-04T18:22:47.231870+00:00"
+    },
+    {
+      "alert_id": "b9475c05fda92006",
+      "account_id": "8040B0040",
+      "rule_triggered": "velocity_spike",
+      "disposition": "escalate",
+      "difficulty": "hard",
+      "reason": "exact same amounts getting transacted",
+      "labeled_at": "2026-08-04T18:25:19.419046+00:00"
+    },
+    {
+      "alert_id": "1a8810a793e2a4b2",
+      "account_id": "80CE7E0B0",
+      "rule_triggered": "rapid_passthrough",
+      "disposition": "close",
+      "difficulty": "easy",
+      "reason": "single transaction",
+      "labeled_at": "2026-08-04T18:25:34.260269+00:00"
+    },
+    {
+      "alert_id": "f6183b7464b5adf5",
+      "account_id": "80C8FD270",
+      "rule_triggered": "rapid_passthrough",
+      "disposition": "close",
+      "difficulty": "easy",
+      "reason": "single transaction",
+      "labeled_at": "2026-08-04T18:25:51.491005+00:00"
+    },
+    {
+      "alert_id": "8b6ef3afb1a4eb73",
+      "account_id": "8038CF440",
+      "rule_triggered": "cross_currency_layering",
+      "disposition": "escalate",
+      "difficulty": "ambiguous",
+      "reason": "same two transactions everyday",
+      "labeled_at": "2026-08-04T18:27:00.399758+00:00"
+    },
+    {
+      "alert_id": "6e217e27d9702ed2",
+      "account_id": "80740BD10",
+      "rule_triggered": "velocity_spike",
+      "disposition": "escalate",
+      "difficulty": "ambiguous",
+      "reason": "hard to say",
+      "labeled_at": "2026-08-04T18:29:18.410779+00:00"
+    },
+    {
+      "alert_id": "0ff8df586cca3f2d",
+      "account_id": "8045D5D70",
+      "rule_triggered": "velocity_spike",
+      "disposition": "escalate",
+      "difficulty": "ambiguous",
+      "reason": "hard to say",
+      "labeled_at": "2026-08-04T18:29:44.613935+00:00"
+    },
+    {
+      "alert_id": "e428543cfe177a89",
+      "account_id": "8050DCA80",
+      "rule_triggered": "rapid_passthrough",
+      "disposition": "escalate",
+      "difficulty": "hard",
+      "reason": "high amount transaction done by cash",
+      "labeled_at": "2026-08-04T18:30:45.645422+00:00"
+    },
+    {
+      "alert_id": "5d7d52267542ad79",
+      "account_id": "80A857170",
+      "rule_triggered": "velocity_spike",
+      "disposition": "escalate",
+      "difficulty": "ambiguous",
+      "reason": "hard to say",
+      "labeled_at": "2026-08-04T18:31:25.207516+00:00"
+    },
+    {
+      "alert_id": "998e1729292413ef",
+      "account_id": "803F46FD0",
+      "rule_triggered": "rapid_passthrough",
+      "disposition": "close",
+      "difficulty": "hard",
+      "reason": "two transaction, not enough to escalate",
+      "labeled_at": "2026-08-04T18:33:19.923660+00:00"
+    },
+    {
+      "alert_id": "ef20ee085bc085a3",
+      "account_id": "8039ABB80",
+      "rule_triggered": "structuring",
+      "disposition": "escalate",
+      "difficulty": "easy",
+      "reason": "classic structuring",
+      "labeled_at": "2026-08-04T18:34:00.439094+00:00"
+    },
+    {
+      "alert_id": "f5384e1c772d3c35",
+      "account_id": "80D634110",
+      "rule_triggered": "rapid_passthrough",
+      "disposition": "close",
+      "difficulty": "easy",
+      "reason": "single transaction",
+      "labeled_at": "2026-08-04T18:34:31.365826+00:00"
+    },
+    {
+      "alert_id": "baaa58eac5261353",
+      "account_id": "803602080",
+      "rule_triggered": "rapid_passthrough",
+      "disposition": "close",
+      "difficulty": "easy",
+      "reason": "not enough to escalate",
+      "labeled_at": "2026-08-04T18:35:19.998905+00:00"
+    },
+    {
+      "alert_id": "1ebab6130472f3c6",
+      "account_id": "804A8B030",
+      "rule_triggered": "rapid_passthrough",
+      "disposition": "close",
+      "difficulty": "easy",
+      "reason": "not enough to escalate",
+      "labeled_at": "2026-08-04T18:36:08.696301+00:00"
+    },
+    {
+      "alert_id": "bab4c96c63283fb7",
+      "account_id": "801671DB0",
+      "rule_triggered": "velocity_spike",
+      "disposition": "escalate",
+      "difficulty": "ambiguous",
+      "reason": "hard to say, escalate for safety",
+      "labeled_at": "2026-08-04T18:37:08.973002+00:00"
+    },
+    {
+      "alert_id": "4c624867718bfc86",
+      "account_id": "804F0ABD0",
+      "rule_triggered": "rapid_passthrough",
+      "disposition": "close",
+      "difficulty": "easy",
+      "reason": "not enough for escalation",
+      "labeled_at": "2026-08-04T18:37:44.171469+00:00"
+    },
+    {
+      "alert_id": "c087ce8c991d5e48",
+      "account_id": "811D92FD1",
+      "rule_triggered": "cross_currency_layering",
+      "disposition": "close",
+      "difficulty": "easy",
+      "reason": "very small amount is being sent",
+      "labeled_at": "2026-08-04T18:38:44.924946+00:00"
+    },
+    {
+      "alert_id": "ec46f4ea53897a66",
+      "account_id": "801CD54B0",
+      "rule_triggered": "velocity_spike",
+      "disposition": "escalate",
+      "difficulty": "hard",
+      "reason": "large amounts being sent and recieved",
+      "labeled_at": "2026-08-04T18:39:44.590414+00:00"
+    },
+    {
+      "alert_id": "c5f1e07c6eff5bc4",
+      "account_id": "8050B7870",
+      "rule_triggered": "rapid_passthrough",
+      "disposition": "close",
+      "difficulty": "easy",
+      "reason": "not enough to escalate",
+      "labeled_at": "2026-08-04T18:40:16.626081+00:00"
+    },
+    {
+      "alert_id": "7fe0567aaa63c65b",
+      "account_id": "8042541C0",
+      "rule_triggered": "rapid_passthrough",
+      "disposition": "close",
+      "difficulty": "easy",
+      "reason": "not enough to escalate",
+      "labeled_at": "2026-08-04T18:40:39.717184+00:00"
+    },
+    {
+      "alert_id": "9808f6975fe68ba9",
+      "account_id": "80611DA40",
+      "rule_triggered": "rapid_passthrough",
+      "disposition": "close",
+      "difficulty": "easy",
+      "reason": "not enough to escalate",
+      "labeled_at": "2026-08-04T18:41:46.948247+00:00"
+    },
+    {
+      "alert_id": "4151f5eba3dc592c",
+      "account_id": "81222E880",
+      "rule_triggered": "rapid_passthrough",
+      "disposition": "close",
+      "difficulty": "easy",
+      "reason": "not enough to escalate",
+      "labeled_at": "2026-08-04T18:42:20.408685+00:00"
+    },
+    {
+      "alert_id": "d551d656f7cd2322",
+      "account_id": "8039DF3F0",
+      "rule_triggered": "rapid_passthrough",
+      "disposition": "close",
+      "difficulty": "easy",
+      "reason": "not enough to escalate",
+      "labeled_at": "2026-08-04T18:42:59.798762+00:00"
+    },
+    {
+      "alert_id": "0184d6b9b493ce1d",
+      "account_id": "80585A7F0",
+      "rule_triggered": "rapid_passthrough",
+      "disposition": "close",
+      "difficulty": "easy",
+      "reason": "not enough to escalate",
+      "labeled_at": "2026-08-04T18:43:15.717885+00:00"
+    },
+    {
+      "alert_id": "6f71df425465de9d",
+      "account_id": "8010A6930",
+      "rule_triggered": "rapid_passthrough,velocity_spike",
+      "disposition": "escalate",
+      "difficulty": "hard",
+      "reason": "might be laundering",
+      "labeled_at": "2026-08-04T18:44:04.700785+00:00"
+    },
+    {
+      "alert_id": "f61e2092236d559a",
+      "account_id": "80E45BC80",
+      "rule_triggered": "structuring,velocity_spike",
+      "disposition": "escalate",
+      "difficulty": "ambiguous",
+      "reason": "hard to say",
+      "labeled_at": "2026-08-04T18:44:38.528130+00:00"
+    },
+    {
+      "alert_id": "1a0c98bfdaf5dbf3",
+      "account_id": "8064773A0",
+      "rule_triggered": "velocity_spike",
+      "disposition": "escalate",
+      "difficulty": "ambiguous",
+      "reason": "hard to say",
+      "labeled_at": "2026-08-04T18:44:55.244703+00:00"
+    },
+    {
+      "alert_id": "81897493367b1987",
+      "account_id": "8046444E0",
+      "rule_triggered": "rapid_passthrough",
+      "disposition": "close",
+      "difficulty": "easy",
+      "reason": "not enough to escalate",
+      "labeled_at": "2026-08-04T18:45:10.435946+00:00"
+    },
+    {
+      "alert_id": "0f8ceec68e2e664d",
+      "account_id": "8002C7A50",
+      "rule_triggered": "cross_currency_layering,fan_out,velocity_spike",
+      "disposition": "escalate",
+      "difficulty": "easy",
+      "reason": "very high velocity",
+      "labeled_at": "2026-08-04T18:45:46.987812+00:00"
+    },
+    {
+      "alert_id": "3fd600c232c60ec8",
+      "account_id": "8021FC730",
+      "rule_triggered": "velocity_spike",
+      "disposition": "escalate",
+      "difficulty": "ambiguous",
+      "reason": "hard to say",
+      "labeled_at": "2026-08-04T18:46:55.786027+00:00"
+    },
+    {
+      "alert_id": "b33c28fe0a92cdcc",
+      "account_id": "8002B7060",
+      "rule_triggered": "velocity_spike",
+      "disposition": "escalate",
+      "difficulty": "ambiguous",
+      "reason": "hard to say",
+      "labeled_at": "2026-08-04T18:47:56.258474+00:00"
+    },
+    {
+      "alert_id": "5934f84643bae905",
+      "account_id": "805EA3AD0",
+      "rule_triggered": "velocity_spike",
+      "disposition": "escalate",
+      "difficulty": "hard",
+      "reason": "might be laundering",
+      "labeled_at": "2026-08-04T18:49:28.754941+00:00"
+    },
+    {
+      "alert_id": "ea95ce558ae144ff",
+      "account_id": "80171BB30",
+      "rule_triggered": "rapid_passthrough",
+      "disposition": "close",
+      "difficulty": "easy",
+      "reason": "not enough to escalate",
+      "labeled_at": "2026-08-04T18:49:43.528458+00:00"
+    },
+    {
+      "alert_id": "587403c7ffc8d0c4",
+      "account_id": "8085F9C20",
+      "rule_triggered": "cross_currency_layering,velocity_spike",
+      "disposition": "escalate",
+      "difficulty": "hard",
+      "reason": "transactions take place every day in small time periods",
+      "labeled_at": "2026-08-04T18:50:33.545882+00:00"
+    }
+  ]
+}

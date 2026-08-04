@@ -1,0 +1,104 @@
+{
+  "seed": 42,
+  "alert_order": [
+    "390f837aef1a5cf1",
+    "0f8ceec68e2e664d",
+    "89114301326912b2",
+    "7a8b44acbc0e625b",
+    "6f9dd00f63193cb0",
+    "492d6fd90ecea0be",
+    "34e56baeb5961694",
+    "2e00b6bd56f27b3d",
+    "c84e6048eb2dcfcf",
+    "128db3e1bf3c4d37"
+  ],
+  "manual": {
+    "results": [
+      {
+        "alert_id": "390f837aef1a5cf1",
+        "seconds": 48.75,
+        "disposition": "close",
+        "difficulty": "hard",
+        "reason": "seems like regular transactions",
+        "recorded_at": "2026-08-04T19:01:39.802352+00:00"
+      },
+      {
+        "alert_id": "0f8ceec68e2e664d",
+        "seconds": 82.25,
+        "disposition": "escalate",
+        "difficulty": "easy",
+        "reason": "high velocity of transactions and cross currency",
+        "recorded_at": "2026-08-04T19:03:02.063530+00:00"
+      },
+      {
+        "alert_id": "89114301326912b2",
+        "seconds": 26.34,
+        "disposition": "escalate",
+        "difficulty": "easy",
+        "reason": "standard structuring",
+        "recorded_at": "2026-08-04T19:03:28.410411+00:00"
+      },
+      {
+        "alert_id": "7a8b44acbc0e625b",
+        "seconds": 23.37,
+        "disposition": "close",
+        "difficulty": "easy",
+        "reason": "standaed transactions",
+        "recorded_at": "2026-08-04T19:03:51.786083+00:00"
+      },
+      {
+        "alert_id": "6f9dd00f63193cb0",
+        "seconds": 54.45,
+        "disposition": "escalate",
+        "difficulty": "ambiguous",
+        "reason": "hard to say",
+        "recorded_at": "2026-08-04T19:04:46.246420+00:00"
+      },
+      {
+        "alert_id": "492d6fd90ecea0be",
+        "seconds": 35.42,
+        "disposition": "close",
+        "difficulty": "easy",
+        "reason": "not enough to escalate",
+        "recorded_at": "2026-08-04T19:05:21.674166+00:00"
+      },
+      {
+        "alert_id": "34e56baeb5961694",
+        "seconds": 15.52,
+        "disposition": "close",
+        "difficulty": "easy",
+        "reason": "single transaction",
+        "recorded_at": "2026-08-04T19:05:37.196831+00:00"
+      },
+      {
+        "alert_id": "2e00b6bd56f27b3d",
+        "seconds": 13.75,
+        "disposition": "close",
+        "difficulty": "easy",
+        "reason": "small amount transactions",
+        "recorded_at": "2026-08-04T19:05:50.952495+00:00"
+      },
+      {
+        "alert_id": "c84e6048eb2dcfcf",
+        "seconds": 30.8,
+        "disposition": "close",
+        "difficulty": "easy",
+        "reason": "single transaction",
+        "recorded_at": "2026-08-04T19:06:21.761307+00:00"
+      },
+      {
+        "alert_id": "128db3e1bf3c4d37",
+        "seconds": 42.85,
+        "disposition": "escalate",
+        "difficulty": "easy",
+        "reason": "same amount transactiions every single day",
+        "recorded_at": "2026-08-04T19:07:04.619657+00:00"
+      }
+    ],
+    "mean_seconds": 37.35
+  },
+  "assisted": {
+    "results": [],
+    "mean_seconds": null
+  }
+}

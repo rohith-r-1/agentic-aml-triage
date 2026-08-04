@@ -6,10 +6,10 @@ data/accounts.json.
 """
 
 import json
-from datetime import datetime
 
 import pandas as pd
-from pydantic import BaseModel
+
+from src.models import AccountProfile
 
 INPUT_PATH = "data/sample.csv"
 SEED_ACCOUNTS_PATH = "data/seed_accounts.json"
@@ -49,26 +49,6 @@ RENAME_MAP = dict(zip(RAW_COLUMNS, SNAKE_COLUMNS))
 # Bank and account are identifiers, not quantities — read as str so leading
 # zeros (e.g. "010") survive.
 ID_COLUMNS = {"From Bank": str, "To Bank": str, "Account": str, "Account.1": str}
-
-
-class AccountProfile(BaseModel):
-    account_id: str
-    bank: str
-    total_sent: float
-    total_received: float
-    txn_count: int
-    unique_counterparties: int
-    avg_txn_amount: float
-    currencies_used: list[str]
-    payment_formats: list[str]
-    first_seen: datetime
-    last_seen: datetime
-    # True if this account was one of the sampler's seed accounts (all of its
-    # transactions were captured). False means it only appears here as a
-    # counterparty of a seed account — its history in this file is truncated
-    # to just those shared transactions, not its full activity. See
-    # DESIGN.md > Known Limitations.
-    is_seed_account: bool
 
 
 def load_transactions(path: str) -> pd.DataFrame:
