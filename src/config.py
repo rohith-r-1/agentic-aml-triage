@@ -17,7 +17,10 @@ LOW_EXPOSURE = 50_000
 HIGH_EXPOSURE = 500_000
 
 # --- L2 agent loop bound ---
-MAX_AGENT_ITERATIONS = 5
+# Lowered from 5 to 3 for token budget, not because 5 was wrong: observed
+# investigations settle in 2 rounds, so 3 leaves one round of headroom
+# without paying for iterations that were never actually being used.
+MAX_AGENT_ITERATIONS = 3
 
 # --- LLM provider/model. .get(), not [...]: config.py must stay importable
 # even in contexts that never touch an LLM (e.g. importing src.models). ---

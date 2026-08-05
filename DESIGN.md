@@ -123,9 +123,10 @@ across ~4 judgment-bearing steps, end-to-end lands near 78%.
 This is why the human gate exists, and why it sits after L4 rather than at the end
 of a longer chain: **the placement is arithmetic, not compliance theatre.**
 
-Bounded execution: `MAX_AGENT_ITERATIONS = 5`. Hitting the cap sets
-`context_incomplete = True`, which forces senior review. Unbounded loops are a
-failure mode, not an optimisation.
+Bounded execution: `MAX_AGENT_ITERATIONS = 3` (lowered from 5 for token budget,
+not because 5 was wrong — observed investigations settle in 2 rounds). Hitting
+the cap sets `context_incomplete = True`, which forces senior review. Unbounded
+loops are a failure mode, not an optimisation.
 
 ---
 
@@ -138,7 +139,7 @@ CONFIDENCE_CLOSE      = 0.85
 MIN_CONFIDENCE        = 0.60
 LOW_EXPOSURE          = 50_000
 HIGH_EXPOSURE         = 500_000
-MAX_AGENT_ITERATIONS  = 5
+MAX_AGENT_ITERATIONS  = 3
 LLM_PROVIDER          = from .env
 LLM_MODEL             = from .env
 PRICING               = per-model published per-token rates

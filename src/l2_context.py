@@ -74,6 +74,102 @@ def _estimate_tokens(text: str) -> int:
     return max(1, len(text) // 4)
 
 
+# Shortens tool-result field names before they go into the model's context.
+# An unmapped key passes through under its original name rather than
+# disappearing, so a future tool field is never silently lost just because
+# this table wasn't updated for it.
+_SHORT_KEYS = {
+    "account_id": "acct",
+    "counterparty_id": "cp",
+    "txn_count": "n_txn",
+    "total_sent_to_counterparty": "sent",
+    "total_received_from_counterparty": "recv",
+    "total_sent": "sent",
+    "total_received": "recv",
+    "avg_txn_amount": "avg_amt",
+    "first_txn": "first",
+    "last_txn": "last",
+    "distinct_days_active": "n_days_active",
+    "currencies_used": "currencies",
+    "payment_formats": "formats",
+    "alert_count": "n_alerts",
+    "escalate_count": "n_escalate",
+    "close_count": "n_close",
+    "undecided_count": "n_undecided",
+    "avg_severity": "avg_sev",
+    "distinct_rules_triggered": "rules",
+    "most_recent_alert_at": "last_alert",
+    "rule_triggered": "rule",
+    "severity": "sev",
+    "exposure_amount": "exposure",
+    "generated_at": "at",
+    "disposition": "disp",
+    "days": "days",
+    "data_complete": "complete",
+    "unique_counterparties": "n_cp",
+    "window_start": "start",
+    "window_end": "end",
+    "peer_group_size": "n_peers",
+    "txn_count_percentile": "n_txn_pct",
+    "avg_txn_amount_percentile": "avg_amt_pct",
+    "unique_counterparties_percentile": "n_cp_pct",
+    "total_sent_percentile": "sent_pct",
+    "peer_median_txn_count": "peer_med_n_txn",
+    "peer_median_avg_txn_amount": "peer_med_avg_amt",
+    "peer_median_unique_counterparties": "peer_med_n_cp",
+}
+
+
+def _is_protected(short_key: str) -> bool:
+    """Fields that must survive even at zero/empty: counts, percentiles,
+    and completeness are the direct answer to "how many / what rank / is
+    this trustworthy" — the exact things the model reasons over — not
+    derived detail whose absence at zero is safe to infer. A missing key
+    here would read as missing data, not "the answer is zero", which is a
+    real information loss, not just a token saving. Identified by short-key
+    shape (an "n_" count prefix or "_pct" percentile suffix) so any future
+    count/percentile field is protected automatically as long as it follows
+    the same naming convention — no second list to keep in sync."""
+    return short_key in ("complete", "days") or short_key.startswith("n_") or short_key.endswith("_pct")
+
+
+def _is_empty(value) -> bool:
+    """Droppable: null, zero, or an empty collection. Never a bool — False
+    is meaningful (data_complete=False must never look the same as an
+    absent key)."""
+    if isinstance(value, bool):
+        return False
+    if value is None:
+        return True
+    if isinstance(value, (int, float)) and value == 0:
+        return True
+    if isinstance(value, (list, str, dict)) and len(value) == 0:
+        return True
+    return False
+
+
+def _compact(value):
+    """Shrinks a tool result before it's added to the model's context:
+    drops null/zero/empty fields (except protected ones, see
+    _is_protected), rounds floats to 2 decimal places, and shortens field
+    names via _SHORT_KEYS. Applied recursively, so nested records (e.g.
+    get_prior_alerts' `alerts` list) get the same treatment."""
+    if isinstance(value, dict):
+        compacted = {}
+        for k, v in value.items():
+            short_k = _SHORT_KEYS.get(k, k)
+            cv = _compact(v)
+            if _is_empty(cv) and not _is_protected(short_k):
+                continue
+            compacted[short_k] = cv
+        return compacted
+    if isinstance(value, list):
+        return [_compact(v) for v in value]
+    if isinstance(value, float):
+        return round(value, 2)
+    return value
+
+
 def _run_tool(name: str, arguments: dict, frozen_dispositions_path: str | None = None) -> dict:
     """Tool execution boundary: a bad argument or a hallucinated tool name
     must not crash the investigation. The error becomes the tool's result
@@ -185,7 +281,7 @@ def gather_context(
 
         for tc in response.tool_calls:
             result = _run_tool(tc["name"], tc["arguments"], frozen_dispositions_path)
-            result_text = json.dumps(result, default=str)
+            result_text = json.dumps(_compact(result), default=str)
             messages.append({"role": "tool", "tool_call_id": tc["id"], "content": result_text})
             tool_log.append(
                 {

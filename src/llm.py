@@ -212,10 +212,16 @@ class LLMClient:
         stop=stop_after_attempt(LLM_MAX_RETRY_ATTEMPTS),
         reraise=True,
     )
-    def _call_openai_compatible(self, messages: list[dict], tools: list[dict] | None):
+    def _call_openai_compatible(self, messages: list[dict], tools: list[dict] | None, json_mode: bool = False):
         kwargs = {"model": self.model, "messages": messages, "max_tokens": LLM_MAX_OUTPUT_TOKENS}
         if tools:
             kwargs["tools"] = tools
+        if json_mode:
+            # Enforces syntactically valid JSON at the API level — relying on
+            # prompting alone (the schema-repair retry's instructions) was
+            # letting free-tier models return prose or JSON missing required
+            # fields far more often than necessary.
+            kwargs["response_format"] = {"type": "json_object"}
         response = self._client.chat.completions.create(**kwargs)
 
         choice = response.choices[0].message
@@ -235,7 +241,11 @@ class LLMClient:
         stop=stop_after_attempt(LLM_MAX_RETRY_ATTEMPTS),
         reraise=True,
     )
-    def _call_anthropic(self, messages: list[dict], tools: list[dict] | None):
+    def _call_anthropic(self, messages: list[dict], tools: list[dict] | None, json_mode: bool = False):
+        # json_mode accepted for signature parity with _call_openai_compatible
+        # (_send dispatches to either uniformly) but unused: Anthropic has no
+        # response_format equivalent — structured output there is prompting-
+        # only, same as before this fix.
         system, converted = _split_system_message(messages)
         kwargs = {"model": self.model, "max_tokens": LLM_MAX_OUTPUT_TOKENS, "messages": converted}
         if system:
@@ -256,10 +266,10 @@ class LLMClient:
         output_tokens = response.usage.output_tokens
         return text, tool_calls, input_tokens, output_tokens
 
-    def _send(self, messages: list[dict], tools: list[dict] | None):
+    def _send(self, messages: list[dict], tools: list[dict] | None, json_mode: bool = False):
         if self.provider == "anthropic":
-            return self._call_anthropic(messages, tools)
-        return self._call_openai_compatible(messages, tools)
+            return self._call_anthropic(messages, tools, json_mode)
+        return self._call_openai_compatible(messages, tools, json_mode)
 
     def _ensure_structured(
         self, text: str, schema: type[BaseModel], messages: list[dict], tools: list[dict] | None
@@ -284,7 +294,7 @@ class LLMClient:
                     ),
                 },
             ]
-            repaired_text, _, repair_input, repair_output = self._send(repair_messages, tools)
+            repaired_text, _, repair_input, repair_output = self._send(repair_messages, tools, json_mode=True)
             _record_usage(repair_input, repair_output, repair=True)
 
             try:
@@ -307,7 +317,7 @@ class LLMClient:
         yourself for the typed object; LLMResponse carries only the fields
         listed in its own definition, not a parsed copy."""
         start = time.monotonic()
-        text, tool_calls, input_tokens, output_tokens = self._send(messages, tools)
+        text, tool_calls, input_tokens, output_tokens = self._send(messages, tools, json_mode=schema is not None)
         _record_usage(input_tokens, output_tokens)
         total_input, total_output = input_tokens, output_tokens
 
