@@ -5,8 +5,6 @@ __pycache__/
 logs/
 *.pyc
 
-# Runtime artifacts from pipeline/eval runs — outputs, not source.
+# Pipeline runtime state — regenerated every run, not evidence of anything.
 data/dispositions.json
 evals/frozen_dispositions.json
-evals/results.json
-evals/results.md
