@@ -4,3 +4,9 @@ data/raw/
 __pycache__/
 logs/
 *.pyc
+
+# Runtime artifacts from pipeline/eval runs — outputs, not source.
+data/dispositions.json
+evals/frozen_dispositions.json
+evals/results.json
+evals/results.md
