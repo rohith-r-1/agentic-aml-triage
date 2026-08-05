@@ -7,6 +7,7 @@ else. Backends: Groq and Gemini via the openai SDK with a custom base_url
 import json
 import logging
 import os
+import re
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -82,7 +83,7 @@ def _save_usage(usage: dict) -> None:
 def _today_entry(usage: dict) -> dict:
     return usage.setdefault(
         _today_key(),
-        {"input_tokens": 0, "output_tokens": 0, "repair_count": 0, "warned": False},
+        {"input_tokens": 0, "output_tokens": 0, "repair_count": 0, "fence_strip_count": 0, "warned": False},
     )
 
 
@@ -108,10 +109,27 @@ def _record_usage(input_tokens: int, output_tokens: int, repair: bool = False) -
     _save_usage(usage)
 
 
+def _record_fence_strip() -> None:
+    """Counted separately from repair_count: a markdown-fenced response
+    that parses fine once the fence is stripped was never actually a
+    schema failure, so folding it into repair_count would overstate how
+    often the model produced genuinely invalid structured output."""
+    usage = _load_usage()
+    entry = _today_entry(usage)
+    entry["fence_strip_count"] = entry.get("fence_strip_count", 0) + 1
+    _save_usage(usage)
+
+
 def get_repair_count(date_key: str | None = None) -> int:
     """Repair-retry count for a given UTC date (today by default)."""
     usage = _load_usage()
     return usage.get(date_key or _today_key(), {}).get("repair_count", 0)
+
+
+def get_fence_strip_count(date_key: str | None = None) -> int:
+    """Markdown-fence-strip count for a given UTC date (today by default)."""
+    usage = _load_usage()
+    return usage.get(date_key or _today_key(), {}).get("fence_strip_count", 0)
 
 
 # --- cost estimation -----------------------------------------------------
@@ -161,9 +179,73 @@ def _wait_for_rate_limit(retry_state) -> float:
 
 
 def _split_system_message(messages: list[dict]) -> tuple[str | None, list[dict]]:
+    """Splits system messages out (Anthropic takes `system` as a top-level
+    request param, never a message with role="system") and converts every
+    remaining message from this project's OpenAI-shaped format into
+    Anthropic's:
+
+    - role="tool" has no Anthropic equivalent. It becomes a role="user"
+      message carrying a {"type": "tool_result", "tool_use_id", "content"}
+      block. Anthropic expects one turn's tool results bundled into a
+      single user message, not one message per call, so consecutive
+      role="tool" messages are merged into one user message's content list
+      rather than emitted as separate messages.
+    - an assistant message carrying OpenAI-style `tool_calls` becomes one
+      whose content is a list of blocks: a leading {"type": "text"} block
+      if the assistant said anything alongside the calls, then one
+      {"type": "tool_use", "id", "name", "input"} block per call.
+
+    Every other message (plain system-free user/assistant text) passes
+    through unchanged.
+    """
     system_parts = [m["content"] for m in messages if m.get("role") == "system"]
-    converted = [m for m in messages if m.get("role") != "system"]
-    return ("\n\n".join(system_parts) if system_parts else None), converted
+    system = "\n\n".join(system_parts) if system_parts else None
+
+    converted: list[dict] = []
+    for m in messages:
+        role = m.get("role")
+        if role == "system":
+            continue
+        if role == "tool":
+            block = {"type": "tool_result", "tool_use_id": m["tool_call_id"], "content": m["content"]}
+            if converted and converted[-1]["role"] == "user" and isinstance(converted[-1]["content"], list):
+                converted[-1]["content"].append(block)
+            else:
+                converted.append({"role": "user", "content": [block]})
+        elif role == "assistant" and m.get("tool_calls"):
+            content = []
+            if m.get("content"):
+                content.append({"type": "text", "text": m["content"]})
+            for tc in m["tool_calls"]:
+                content.append(
+                    {
+                        "type": "tool_use",
+                        "id": tc["id"],
+                        "name": tc["function"]["name"],
+                        "input": json.loads(tc["function"]["arguments"]),
+                    }
+                )
+            converted.append({"role": "assistant", "content": content})
+        else:
+            converted.append(m)
+    return system, converted
+
+
+_MARKDOWN_FENCE_RE = re.compile(r"^```(?:json)?\s*\n?(.*?)\n?```$", re.DOTALL)
+
+
+def _strip_markdown_fences(text: str) -> tuple[str, bool]:
+    """Anthropic has no response_format to enforce raw JSON output the way
+    json_mode does for OpenAI-compatible providers, so it's prompting-only
+    there — and Haiku sometimes wraps its structured-output response in a
+    ```json ... ``` fence anyway, which fails pydantic validation outright.
+    Strips a single fence wrapping the whole response; returns the text
+    unchanged (and False) if it isn't fenced, so a genuine validation
+    failure still surfaces as one rather than being masked here."""
+    match = _MARKDOWN_FENCE_RE.match(text.strip())
+    if match:
+        return match.group(1).strip(), True
+    return text, False
 
 
 def _translate_tools_to_anthropic(tools: list[dict]) -> list[dict]:
@@ -278,7 +360,16 @@ class LLMClient:
         that feeds the model its own bad output plus the validation error
         and asks for a corrected version. Returns (valid_text, extra_input,
         extra_output) — the extra token counts from the repair call, zero if
-        no repair was needed."""
+        no repair was needed.
+
+        A markdown fence around the whole response is stripped before every
+        validate attempt (first and repaired) — not treated as a schema
+        failure requiring a repair round-trip, since it isn't one: the JSON
+        underneath is usually fine, only the fence around it isn't."""
+        text, fence_stripped = _strip_markdown_fences(text)
+        if fence_stripped:
+            _record_fence_strip()
+
         try:
             schema.model_validate_json(text)
             return text, 0, 0
@@ -296,6 +387,10 @@ class LLMClient:
             ]
             repaired_text, _, repair_input, repair_output = self._send(repair_messages, tools, json_mode=True)
             _record_usage(repair_input, repair_output, repair=True)
+
+            repaired_text, repair_fence_stripped = _strip_markdown_fences(repaired_text)
+            if repair_fence_stripped:
+                _record_fence_strip()
 
             try:
                 schema.model_validate_json(repaired_text)
