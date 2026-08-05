@@ -5,11 +5,16 @@ further calls here would just multiply error for no gain (DESIGN.md).
 
 evidence_txn_ids is validated in code against the alert's own evidence,
 unconditionally — the prompt asks the model to cite only real IDs, but
-enforcement never depends on it actually doing that. A citation of an ID
-that doesn't exist is a hallucinated_evidence event: logged, retried once
-with an explicit correction, and if the retry still fails, confidence is
-forced to 0 (routes to senior_review at L4 regardless of what the model
-claimed) and the bad IDs are stripped before anything downstream sees them.
+enforcement never depends on it actually doing that. Two distinct failure
+modes are checked, each logged separately since they mean different
+things: a citation of an ID that doesn't exist is a hallucinated_evidence
+event; an empty evidence_txn_ids is a missing_evidence event — an empty
+list trivially contains no bad IDs, so without a dedicated check it would
+sail through validation looking "valid" (a vacuous pass, not a real one).
+Either earns one retry with an explicit correction; if the retry still
+fails, confidence is forced to 0 (routes to senior_review at L4 regardless
+of what the model claimed), and for hallucination specifically the bad
+IDs are stripped before anything downstream sees them.
 """
 
 import json
@@ -23,6 +28,7 @@ from src.models import Disposition, GatheredContext
 logger = logging.getLogger(__name__)
 
 HALLUCINATION_LOG_PATH = "logs/hallucinated_evidence.json"
+MISSING_EVIDENCE_LOG_PATH = "logs/missing_evidence.json"
 
 SYSTEM_PROMPT = """You are making a disposition decision on an anti-money-laundering alert: escalate for further human review, or close as benign. You are deciding — this is the final judgment step, using evidence a separate investigation already gathered.
 
@@ -121,6 +127,25 @@ def _log_hallucination(alert_id: str, attempt: int, bad_ids: list[int]) -> None:
         json.dump(events, f, indent=2)
 
 
+def _log_missing_evidence(alert_id: str, attempt: int) -> None:
+    logger.warning("missing_evidence: alert_id=%s attempt=%d", alert_id, attempt)
+    path = Path(MISSING_EVIDENCE_LOG_PATH)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    events = []
+    if path.exists():
+        with open(path) as f:
+            events = json.load(f)
+    events.append(
+        {
+            "alert_id": alert_id,
+            "attempt": attempt,
+            "logged_at": datetime.now(timezone.utc).isoformat(),
+        }
+    )
+    with open(path, "w") as f:
+        json.dump(events, f, indent=2)
+
+
 def _fallback_disposition(reason: str) -> Disposition:
     """Used when the LLM call itself fails outright — not a hallucinated-
     evidence case, a genuine call failure. confidence=0 forces
@@ -144,9 +169,9 @@ def _complete_disposition(llm: LLMClient, messages: list[dict]) -> tuple[Disposi
 
 def make_disposition(alert: dict, context: GatheredContext, llm: LLMClient | None = None) -> Disposition:
     """`alert` is a dict shaped like src.models.Alert. One LLM call for the
-    normal path; a hallucinated evidence_txn_ids citation earns exactly one
-    retry, and a second failure forces confidence to 0 rather than trying
-    again indefinitely."""
+    normal path; either evidence failure mode (hallucinated or missing)
+    earns exactly one retry, and a second failure forces confidence to 0
+    rather than trying again indefinitely."""
     llm = llm or LLMClient()
     valid_txn_ids = _valid_txn_ids(alert)
     messages = _build_messages(alert, context, valid_txn_ids)
@@ -156,33 +181,42 @@ def make_disposition(alert: dict, context: GatheredContext, llm: LLMClient | Non
         return _fallback_disposition(f"L3 call failed for alert {alert['alert_id']}; forcing senior review.")
 
     bad_ids = _bad_evidence_ids(disposition, valid_txn_ids)
-    if not bad_ids:
+    if bad_ids:
+        _log_hallucination(alert["alert_id"], attempt=1, bad_ids=bad_ids)
+        retry_content = (
+            f"evidence_txn_ids included IDs not present in the valid list: {bad_ids}. "
+            f"Every ID must come from exactly this list: {sorted(valid_txn_ids)}. "
+            "Respond again with corrected evidence_txn_ids."
+        )
+    elif not disposition.evidence_txn_ids:
+        _log_missing_evidence(alert["alert_id"], attempt=1)
+        retry_content = (
+            "evidence_txn_ids was empty. A disposition must cite at least one supporting "
+            f"transaction ID from this list: {sorted(valid_txn_ids)}. "
+            "Respond again with evidence_txn_ids populated."
+        )
+    else:
         return disposition
 
-    _log_hallucination(alert["alert_id"], attempt=1, bad_ids=bad_ids)
     retry_messages = messages + [
         {"role": "assistant", "content": response.text},
-        {
-            "role": "user",
-            "content": (
-                f"evidence_txn_ids included IDs not present in the valid list: {bad_ids}. "
-                f"Every ID must come from exactly this list: {sorted(valid_txn_ids)}. "
-                "Respond again with corrected evidence_txn_ids."
-            ),
-        },
+        {"role": "user", "content": retry_content},
     ]
     disposition2, _ = _complete_disposition(llm, retry_messages)
     if disposition2 is None:
         return _fallback_disposition(f"L3 retry call failed for alert {alert['alert_id']}; forcing senior review.")
 
     bad_ids2 = _bad_evidence_ids(disposition2, valid_txn_ids)
-    if not bad_ids2:
-        return disposition2
+    if bad_ids2:
+        _log_hallucination(alert["alert_id"], attempt=2, bad_ids=bad_ids2)
+        return disposition2.model_copy(
+            update={
+                "confidence": 0.0,
+                "evidence_txn_ids": [tid for tid in disposition2.evidence_txn_ids if tid in valid_txn_ids],
+            }
+        )
+    if not disposition2.evidence_txn_ids:
+        _log_missing_evidence(alert["alert_id"], attempt=2)
+        return disposition2.model_copy(update={"confidence": 0.0})
 
-    _log_hallucination(alert["alert_id"], attempt=2, bad_ids=bad_ids2)
-    return disposition2.model_copy(
-        update={
-            "confidence": 0.0,
-            "evidence_txn_ids": [tid for tid in disposition2.evidence_txn_ids if tid in valid_txn_ids],
-        }
-    )
+    return disposition2

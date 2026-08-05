@@ -90,9 +90,17 @@ def compute_metrics(
 
     correct = [r for r, label in scored if r["disposition"] == label["disposition"]]
 
+    # An empty evidence_txn_ids trivially contains no invalid IDs, so pooling
+    # it into evidence_validity's numerator/denominator would let a run of
+    # all-empty citations read as 100% valid — vacuously true, not actually
+    # informative. Reported separately as empty_evidence_rate instead;
+    # evidence_validity is computed only over results that cited something.
+    with_evidence = [r for r, _ in scored if r.get("evidence_txn_ids")]
+    empty_evidence = [r for r, _ in scored if not r.get("evidence_txn_ids")]
+
     cited_total = 0
     cited_valid = 0
-    for r, _ in scored:
+    for r in with_evidence:
         alert = alerts.get(r["alert_id"])
         if alert is None:
             continue
@@ -125,6 +133,7 @@ def compute_metrics(
         "false_close_rate": _rate(false_closes, labelled_escalate),
         "false_escalate_rate": _rate(false_escalates, labelled_close),
         "disposition_accuracy": _rate(correct, scored),
+        "empty_evidence_rate": _rate(empty_evidence, scored),
         "evidence_validity": cited_valid / cited_total if cited_total else None,
         "hallucinated_evidence_count": _count_hallucinations({r["alert_id"] for r, _ in matched}, hallucination_events),
         "context_incomplete_rate": _rate(incomplete, with_ctx_flag),
